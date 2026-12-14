@@ -175,17 +175,25 @@ function Scene({ world, t }: { world: World; t: number }) {
   const trophyRoot = world.scene.getObjectByName("plinth")!.parent!;
   const cupG = trophyRoot.getObjectByName("trophy")!;
   const plinth = trophyRoot.getObjectByName("plinth")!;
-  plinth.position.set(S.TROPHY_AT[0], S.TROPHY_AT[1] + 0.25, -0.2);
-  if (t < S.LIFT) {
-    cupG.position.set(S.TROPHY_AT[0], S.TROPHY_AT[1] + 0.5, -0.2);
+  // at the back of the step (z), clear of the tempter and his fall path: 2026-12-14 render
+  // had him standing inside the cup and shoved through it
+  const TZ = -1.0;
+  plinth.position.set(S.TROPHY_AT[0], S.TROPHY_AT[1] + 0.25, TZ);
+  const FLY = 0.5; // the cup arcs from its plinth into his raised hands
+  const fly = S.ease((t - (S.LIFT - FLY)) / FLY);
+  const rest = new THREE.Vector3(S.TROPHY_AT[0], S.TROPHY_AT[1] + 0.5, TZ);
+  if (fly <= 0) {
+    cupG.position.copy(rest);
     cupG.rotation.set(0, t * 0.8, 0);
     cupG.scale.setScalar(1.6);
   } else {
     const l = at(hero, "hand_l", _v);
     const r = at(hero, "hand_r", _w);
-    cupG.position.copy(l).add(r).multiplyScalar(0.5).add(new THREE.Vector3(0, 0.02, 0));
-    cupG.rotation.set(0, 0.5, 0);
-    cupG.scale.setScalar(1.2);
+    const hands = l.clone().add(r).multiplyScalar(0.5).add(new THREE.Vector3(0, 0.02, 0));
+    cupG.position.lerpVectors(rest, hands, fly);
+    cupG.position.y += 1.2 * 4 * fly * (1 - fly);
+    cupG.rotation.set(0, S.lerp(t * 0.8, 0.5, fly), 0);
+    cupG.scale.setScalar(S.lerp(1.6, 1.2, fly));
   }
 
   const burst = (t - S.LAND) / 0.8;
